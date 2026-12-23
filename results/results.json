@@ -1,0 +1,119 @@
+[
+ {
+  "policy": "fifo",
+  "seed": 0,
+  "requests": 302,
+  "good": 63,
+  "late": 239,
+  "goodput": 10.5,
+  "p99": 8.554794499999844
+ },
+ {
+  "policy": "fifo",
+  "seed": 1,
+  "requests": 314,
+  "good": 38,
+  "late": 276,
+  "goodput": 6.333333333333333,
+  "p99": 10.29658749999362
+ },
+ {
+  "policy": "fifo",
+  "seed": 2,
+  "requests": 315,
+  "good": 49,
+  "late": 266,
+  "goodput": 8.166666666666666,
+  "p99": 11.943904100015061
+ },
+ {
+  "policy": "concurrency",
+  "seed": 0,
+  "requests": 302,
+  "good": 48,
+  "late": 111,
+  "rejected": 143,
+  "goodput": 8.0,
+  "p99": 3.2960888000088744
+ },
+ {
+  "policy": "concurrency",
+  "seed": 1,
+  "requests": 314,
+  "good": 38,
+  "late": 107,
+  "rejected": 169,
+  "goodput": 6.333333333333333,
+  "p99": 3.556064000003971
+ },
+ {
+  "policy": "concurrency",
+  "seed": 2,
+  "requests": 315,
+  "good": 63,
+  "late": 139,
+  "rejected": 113,
+  "goodput": 10.5,
+  "p99": 4.790858099993784
+ },
+ {
+  "policy": "tokens",
+  "seed": 0,
+  "requests": 302,
+  "good": 17,
+  "late": 82,
+  "rejected": 203,
+  "goodput": 2.8333333333333335,
+  "p99": 4.800016599998344
+ },
+ {
+  "policy": "tokens",
+  "seed": 1,
+  "requests": 314,
+  "good": 6,
+  "late": 94,
+  "rejected": 214,
+  "goodput": 1.0,
+  "p99": 4.803099999990081
+ },
+ {
+  "policy": "tokens",
+  "seed": 2,
+  "requests": 315,
+  "good": 35,
+  "late": 67,
+  "rejected": 213,
+  "goodput": 5.833333333333333,
+  "p99": 5.174578899983317
+ },
+ {
+  "policy": "deadline",
+  "seed": 0,
+  "requests": 302,
+  "good": 165,
+  "late": 78,
+  "rejected": 59,
+  "goodput": 27.5,
+  "p99": 4.19971769998665
+ },
+ {
+  "policy": "deadline",
+  "seed": 1,
+  "requests": 314,
+  "good": 138,
+  "rejected": 125,
+  "late": 51,
+  "goodput": 23.0,
+  "p99": 2.1659690999949817
+ },
+ {
+  "policy": "deadline",
+  "seed": 2,
+  "requests": 315,
+  "good": 126,
+  "rejected": 84,
+  "late": 105,
+  "goodput": 21.0,
+  "p99": 4.475625099992612
+ }
+]

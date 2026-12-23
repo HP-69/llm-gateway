@@ -1,0 +1,16 @@
+services:
+  redis: {image: "redis:7-alpine"}
+  llm1: &llm
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command: -m /models/model.gguf --host 0.0.0.0 --port 8080 --parallel 4
+    volumes: ["./models:/models:ro"]
+  llm2: *llm
+  gateway:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      BACKENDS: http://llm1:8080,http://llm2:8080
+      BACKEND_PATH: /v1/completions
+      REDIS_URL: redis://redis:6379
+      SLOTS: "8"
+    depends_on: [redis, llm1, llm2]

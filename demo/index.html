@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM Gateway: overload replay</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f3f4ff;--panel:#fff;--ink:#1b1845;--mute:#625f8a;--line:#dddcf3;--pick:#4b3fe4;--good:#0e9f7e;--late:#f0a202;--rejected:#b4b2d0;--failed:#e0457b}
+@media(prefers-color-scheme:dark){:root{--bg:#14112e;--panel:#1e1a43;--ink:#f0eeff;--mute:#aaa6d6;--line:#332e66;--pick:#9d93ff;--good:#3fe0b5;--late:#ffc247;--rejected:#575287;--failed:#ff6f9f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 "Bricolage Grotesque","Segoe UI",sans-serif}
+main{max-width:60rem;margin:auto;padding:3.5rem 1.25rem}
+h1{font-size:clamp(2.2rem,7vw,4.2rem);line-height:1.02;letter-spacing:-.03em;max-width:14ch;margin:0 0 1rem}
+p{color:var(--mute);max-width:36rem;margin:0}
+nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem;margin:2.5rem 0 1rem}
+nav button{font:inherit;color:inherit;text-align:left;cursor:pointer;background:var(--panel);border:2px solid var(--line);border-radius:1rem;padding:.9rem 1rem}
+nav button b{display:block;font-size:2.2rem;line-height:1.2}
+nav button[aria-pressed=true]{border-color:var(--pick);background:color-mix(in srgb,var(--pick) 14%,var(--panel))}
+button:focus-visible{outline:3px solid var(--pick);outline-offset:3px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:1.5rem;padding:1.5rem}
+#chart{display:flex;gap:clamp(.5rem,3vw,2rem);align-items:flex-end;min-height:19rem;margin:1.5rem 0 .5rem}
+.col{flex:1;text-align:center;color:var(--mute);font-size:.85rem}
+.dots{display:flex;flex-wrap:wrap-reverse;align-content:flex-start;gap:3px;max-width:6.5rem;margin:0 auto .5rem}
+i{display:block;width:calc(20% - 2.4px);aspect-ratio:1;border-radius:50%}
+.dots i{animation:drop .5s both cubic-bezier(.2,.8,.3,1.2)}
+@keyframes drop{from{opacity:0;transform:translateY(-2rem) scale(.4)}}
+@media(prefers-reduced-motion:reduce){.dots i{animation:none}}
+.good{background:var(--good)}.late{background:var(--late)}.rejected{background:var(--rejected)}.failed{background:var(--failed)}
+footer{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;font-size:.9rem}
+footer i{display:inline-block;width:.7rem;margin-right:.4rem}
+#go{margin-left:auto;font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:2rem;padding:.55rem 1.4rem;background:var(--ink);color:var(--bg)}
+.note{font-size:.85rem;margin-top:1.5rem}
+</style>
+</head>
+<body>
+<main>
+<h1 style="max-width:none">LLM Gateway</h1>
+<p>Admission control for LLM inference under overload. Each dot is one request. Compare four scheduling policies.</p>
+<nav id="tabs"></nav>
+<section>
+<p id="rule"></p>
+<div id="chart"></div>
+<footer><span><i class="good"></i>On time</span><span><i class="late"></i>Late</span><span><i class="rejected"></i>Turned away</span><span><i class="failed"></i>Failed</span><button id="go">Replay</button></footer>
+</section>
+<p class="note">Percentages show requests answered on time in one recorded run on a simulated server, not a real model. Policy limits were not tuned.</p>
+</main>
+<script src="data.js"></script>
+<script>
+const KINDS = ["good", "late", "rejected", "failed"];
+const INFO = {
+  fifo: ["No limit", "Every request is let in and waits its turn at the server."],
+  concurrency: ["Concurrency limit", "A fixed number run at once. A short queue waits, and the rest are turned away."],
+  tokens: ["Token budget", "Requests run while their combined maximum length fits a budget."],
+  deadline: ["Deadline-aware", "Requests predicted to miss their deadline are turned away early."]
+};
+const $ = id => document.getElementById(id);
+const add = (tag, parent, cls = "") => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
+let current;
+
+function show(policy) {
+  current = policy;
+  for (const b of $("tabs").children) b.setAttribute("aria-pressed", b.dataset.p === policy);
+  $("rule").textContent = INFO[policy][1];
+  $("chart").textContent = "";
+  RUNS[policy].forEach((sec, s) => {
+    const col = add("div", $("chart"), "col"), dots = add("div", col, "dots");
+    let n = 0;
+    KINDS.forEach(k => {
+      for (let j = 0; j < (sec[k] || 0); j++) add("i", dots, k).style.animationDelay = s * .35 + n++ * .006 + "s";
+    });
+    col.title = KINDS.map(k => k + ": " + (sec[k] || 0)).join(", ");
+    add("span", col).textContent = "Second " + (s + 1);
+  });
+}
+
+for (const policy in RUNS) {
+  let good = 0, all = 0;
+  RUNS[policy].forEach(s => KINDS.forEach(k => { all += s[k] || 0; if (k === "good") good += s[k] || 0; }));
+  const b = add("button", $("tabs"));
+  b.dataset.p = policy;
+  add("span", b).textContent = INFO[policy][0];
+  add("b", b).textContent = Math.round(good / all * 100) + "%";
+  b.onclick = () => show(policy);
+}
+$("go").onclick = () => show(current);
+show("deadline" in RUNS ? "deadline" : Object.keys(RUNS)[0]);
+</script>
+</body>
+</html>
